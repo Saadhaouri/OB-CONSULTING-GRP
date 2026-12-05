@@ -1,26 +1,260 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
+@import "lenis/dist/lenis.css";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@custom-variant dark (&:is(.dark *));
 
+/*
+ * Design tokens: "Phosphor & Zellige"
+ * ink      deep navy page background
+ * panel    raised surfaces
+ * line     hairlines and borders
+ * mist     secondary text
+ * signal   phosphor amber accent (CTAs, focus, glow)
+ * tile     zellige teal (rare: "reconciled / OK" states)
+ * ember    errors
+ */
 @theme inline {
+  --color-ink: #070c1a;
+  --color-ink-2: #0a1124;
+  --color-panel: #0e172e;
+  --color-panel-2: #142040;
+  --color-line: rgb(150 172 222 / 0.13);
+  --color-line-strong: rgb(150 172 222 / 0.24);
+  --color-snow: #eaf0f8;
+  --color-mist: #98a5bd;
+  --color-signal: #ffb224;
+  --color-signal-soft: #ffd27a;
+  --color-tile: #2fc4b2;
+  --color-ember: #ff7a66;
+
   --color-background: var(--background);
   --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  --font-sans: var(--font-body);
+  --font-display: var(--font-display);
+  --font-heading: var(--font-display);
+  --font-mono: var(--font-code);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+  --radius-3xl: calc(var(--radius) * 2.2);
+
+  --animate-marquee: marquee var(--marquee-duration, 40s) linear infinite;
+
+  @keyframes marquee {
+    from {
+      transform: translate3d(0, 0, 0);
+    }
+    to {
+      transform: translate3d(-50%, 0, 0);
+    }
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+/* The site is dark-only: shadcn tokens map straight onto the palette. */
+:root {
+  color-scheme: dark;
+  --background: #070c1a;
+  --foreground: #eaf0f8;
+  --card: #0e172e;
+  --card-foreground: #eaf0f8;
+  --popover: #0e172e;
+  --popover-foreground: #eaf0f8;
+  --primary: #ffb224;
+  --primary-foreground: #1a1204;
+  --secondary: #142040;
+  --secondary-foreground: #eaf0f8;
+  --muted: #142040;
+  --muted-foreground: #98a5bd;
+  --accent: #142040;
+  --accent-foreground: #eaf0f8;
+  --destructive: #ff7a66;
+  --border: rgb(150 172 222 / 0.13);
+  --input: rgb(150 172 222 / 0.22);
+  --ring: #ffb224;
+  --radius: 0.75rem;
+
+  /* Zellige lattice: 8-point stars joined by short bars, as an SVG tile */
+  --zellige: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88' fill='none' stroke='%23fff' stroke-width='1'%3E%3Crect x='28' y='28' width='32' height='32'/%3E%3Cpath d='M44 21.4 66.6 44 44 66.6 21.4 44Z'/%3E%3Cpath d='M66.6 44H88M0 44h21.4M44 0v21.4M44 66.6V88'/%3E%3Cpath d='M0 -9 9 0 0 9 -9 0Z M88 -9 97 0 88 9 79 0Z M0 79 9 88 0 97 -9 88Z M88 79 97 88 88 97 79 88Z'/%3E%3C/svg%3E");
+  --zellige-signal: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='88' height='88' viewBox='0 0 88 88' fill='none' stroke='%23ffb224' stroke-width='1'%3E%3Crect x='28' y='28' width='32' height='32'/%3E%3Cpath d='M44 21.4 66.6 44 44 66.6 21.4 44Z'/%3E%3Cpath d='M66.6 44H88M0 44h21.4M44 0v21.4M44 66.6V88'/%3E%3Cpath d='M0 -9 9 0 0 9 -9 0Z M88 -9 97 0 88 9 79 0Z M0 79 9 88 0 97 -9 88Z M88 79 97 88 88 97 79 88Z'/%3E%3C/svg%3E");
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  html {
+    @apply bg-ink font-sans text-snow;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    @apply min-h-svh text-snow;
+    overflow-x: clip;
+  }
+  ::selection {
+    background: rgb(255 178 36 / 0.35);
+    color: #fff;
+  }
+  :focus-visible {
+    outline: 2px solid var(--color-signal);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+}
+
+@layer components {
+  /* Fixed decorative background: faint lattice + cursor-lit amber lattice */
+  .zellige-layer {
+    background-image: var(--zellige);
+    background-size: 88px 88px;
+    background-position: center top;
+  }
+
+  .zellige-layer-signal {
+    background-image: var(--zellige-signal);
+    background-size: 88px 88px;
+    background-position: center top;
+  }
+
+  .glass {
+    background: linear-gradient(
+      160deg,
+      rgb(20 32 64 / 0.62),
+      rgb(10 17 36 / 0.5)
+    );
+    border: 1px solid var(--color-line);
+    backdrop-filter: blur(14px) saturate(140%);
+    -webkit-backdrop-filter: blur(14px) saturate(140%);
+  }
+
+  /* Pointer-following glowing border; --mx/--my are set by TiltCard */
+  .glow-card {
+    position: relative;
+    isolation: isolate;
+  }
+  .glow-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    border-radius: inherit;
+    padding: 1px;
+    background: radial-gradient(
+      260px circle at var(--mx, 50%) var(--my, 0%),
+      rgb(255 178 36 / 0.85),
+      rgb(255 178 36 / 0.12) 45%,
+      transparent 70%
+    );
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0;
+    transition: opacity 300ms ease;
+    pointer-events: none;
+  }
+  .glow-card:hover::before,
+  .glow-card:focus-within::before {
+    opacity: 1;
+  }
+
+  .grain {
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .text-gradient-signal {
+    background: linear-gradient(100deg, #ffd27a, #ffb224 55%, #ff9a3c);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+}
+
+/* Monitor screen animations (used inside the 3D <Html> screens) */
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+@keyframes type-line {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0 0 0 0);
+  }
+}
+@keyframes rise {
+  from {
+    transform: scaleY(0.15);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes slide-row {
+  0% {
+    transform: translateX(0);
+    opacity: 0;
+  }
+  12% {
+    opacity: 1;
+  }
+  70% {
+    transform: translateX(var(--travel, 210px));
+    opacity: 1;
+  }
+  100% {
+    transform: translateX(var(--travel, 210px));
+    opacity: 0;
+  }
+}
+@keyframes pulse-dot {
+  50% {
+    opacity: 0.35;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

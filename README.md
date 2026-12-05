@@ -1,36 +1,64 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# OB Consulting Group website
 
-## Getting Started
+Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · shadcn/ui · Framer Motion · React Three Fiber + drei · Lenis.
 
-First, run the development server:
+## Run locally
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev        # http://localhost:3000
+npm run build      # production build
+npm run start      # serve the production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Where things live
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+| Path | What |
+| --- | --- |
+| `content/i18n/en.ts` | All interface copy (nav, headings, form labels and errors…) |
+| `content/i18n/config.ts` | Locales, RTL map, `pick()` helper |
+| `content/services.ts` | Services + the 4 hero showcase screens |
+| `content/process.ts` / `projects.ts` / `stats.ts` / `why.ts` / `tech.ts` | Section content |
+| `content/site.ts` | Email, LinkedIn, domain (**placeholders: replace before launch**) |
+| `components/three/` | 3D hero: desk, monitor + HTML screens, agent, floor, camera rig, static poster |
+| `components/sections/` | Page sections |
+| `components/ui/` | shadcn primitives + Magnetic, TiltCard, Reveal, Backdrop, SmoothScroll |
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Before going live (search the code for `TODO`)
 
-## Learn More
+- `content/site.ts`: real email, LinkedIn URL, production domain.
+- `content/stats.ts`: three stats are **placeholders** (shown with a "Placeholder value" tag).
+- `content/projects.ts`: confirm each problem / solution with the client; results are **placeholders**.
+  Add screenshots to `/public/work/` and set `image: "/work/name.webp"`.
+- `components/sections/contact.tsx`: the form validates with zod and currently opens the
+  visitor's email app (mailto). Replace with `app/api/contact/route.ts` + Resend.
+- `content/tech.ts`: optional real logos in `/public/logos/`.
 
-To learn more about Next.js, take a look at the following resources:
+## 3D hero notes
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- Built only from primitives: no models, textures or HDR files are downloaded.
+- Loaded lazily (`next/dynamic`, `ssr: false`); the static SVG poster shows while it loads.
+- The poster replaces the live scene on screens < 900 px, low-power / data-saver devices,
+  missing WebGL, and when `prefers-reduced-motion` is set (`hooks/use-can-3d.ts`).
+- `dpr` is capped at `[1, 2]` and drops to 1.25 if the frame rate falls; rendering pauses
+  when the hero is off screen.
+- Camera keyframes and stage timing: `components/three/stages.ts`.
+- To use a `.glb` agent (Spline, Sketchfab, Blender), follow the note at the top of
+  `components/three/agent.tsx`. Keep the file under 2 MB (Draco: `npx gltf-transform optimize`).
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Adding French and Arabic
 
-## Deploy on Vercel
+1. Copy `content/i18n/en.ts` to `fr.ts` / `ar.ts`, typed as `Dictionary`, and register them in `content/i18n/index.ts`.
+2. Fill the optional `fr` / `ar` keys in `content/*.ts`.
+3. Move `app/page.tsx` to `app/[locale]/page.tsx` and pass the locale down; `<html dir>` already follows `localeDir` (Arabic = RTL).
+4. Add an Arabic font in `app/layout.tsx` (Noto Kufi Arabic pairs with Unbounded).
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Deploy to Vercel
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+1. Push this folder to a GitHub repository.
+2. On vercel.com: **Add New → Project**, import the repository.
+   If the repository root is the parent folder, set **Root Directory** to `ob-consulting-group`.
+3. Framework preset: Next.js (auto-detected). No environment variables needed yet.
+4. Deploy, then add your domain in **Settings → Domains** and update `site.url` in `content/site.ts`.
+
+Or from the terminal: `npm i -g vercel`, then `vercel` (preview) and `vercel --prod` inside this folder.
