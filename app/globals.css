@@ -248,6 +248,31 @@
   }
 }
 
+/* "How we work" scene: marching arrows on the process map, wandering team cursors */
+.pm-dash {
+  animation: pm-dash 1.2s linear infinite;
+}
+@keyframes pm-dash {
+  to {
+    stroke-dashoffset: -20;
+  }
+}
+.pm-cursor {
+  animation: pm-cursor 3.3s ease-in-out infinite;
+}
+@keyframes pm-cursor {
+  0%,
+  100% {
+    transform: translate(0, 0);
+  }
+  35% {
+    transform: translate(26px, -14px);
+  }
+  70% {
+    transform: translate(-12px, 10px);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
@@ -257,4 +282,116 @@
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* Migration scene: shimmer on an Odoo row while its lines are moving */
+@keyframes mig-fill {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/* Opening logo intro (components/intro/logo-intro.tsx) */
+html[data-intro-seen] .intro-overlay {
+  display: none;
+}
+/* Header mark stays hidden until the intro mark lands on it */
+html:not([data-intro-seen]) [data-logo-mark] {
+  opacity: 0;
+}
+/* Failsafe: if scripts never run, the curtain still lifts */
+.intro-overlay {
+  animation: intro-failsafe 0.4s ease 5s forwards;
+}
+@keyframes intro-failsafe {
+  to {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .intro-overlay {
+    display: none;
+  }
+}
+
+/* "Before" scene: clutter drifting while you fly through it */
+.chaos-float {
+  animation: chaos-float 5s ease-in-out infinite;
+}
+@keyframes chaos-float {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-12px) rotate(1.2deg);
+  }
+}
+
+/* Cost simulator sliders (components/sections/cost-simulator.tsx) */
+.cost-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 28px;
+  background: transparent;
+  cursor: pointer;
+}
+.cost-range::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: linear-gradient(to right, var(--color-signal) var(--fill), rgb(150 172 222 / 0.18) var(--fill));
+}
+.cost-range::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: rgb(150 172 222 / 0.18);
+}
+.cost-range::-moz-range-progress {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--color-signal);
+}
+.cost-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  margin-top: -8px;
+  width: 22px;
+  height: 22px;
+  border-radius: 999px;
+  background: var(--color-snow);
+  border: 5px solid var(--color-signal);
+  box-shadow: 0 0 0 4px rgb(255 178 36 / 0.15);
+  transition: transform 0.15s ease;
+}
+.cost-range::-moz-range-thumb {
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--color-snow);
+  border: 5px solid var(--color-signal);
+  box-shadow: 0 0 0 4px rgb(255 178 36 / 0.15);
+}
+.cost-range:active::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.cost-range:focus-visible {
+  outline: none;
+}
+.cost-range:focus-visible::-webkit-slider-thumb {
+  box-shadow: 0 0 0 4px rgb(255 178 36 / 0.45);
+}
+.cost-range:focus-visible::-moz-range-thumb {
+  box-shadow: 0 0 0 4px rgb(255 178 36 / 0.45);
+}
+/* Hide number spinners: the slider already steps */
+.cost-num::-webkit-inner-spin-button,
+.cost-num::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+.cost-num {
+  -moz-appearance: textfield;
 }

@@ -3,15 +3,29 @@
 import { Html, RoundedBox } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import type { MotionValue } from "framer-motion";
-import { useRef, useState } from "react";
+import { useRef, useState, type RefObject } from "react";
 import type { Mesh } from "three";
 import { MonitorScreens, SCREEN_W } from "./screens";
+import type { Locale } from "@/content/i18n";
 import { MONITOR_POS, stageAt } from "./stages";
 
 const SCREEN_WIDTH = 1.86; // world units
 const SCREEN_HEIGHT = SCREEN_WIDTH * (384 / 640);
 
-export function Monitor({ progress }: { progress: MotionValue<number> }) {
+/**
+ * `portal` must be the canvas eventSource. Without it, drei <Html> first mounts
+ * into the canvas parent, then re-targets once R3F connects the eventSource,
+ * unmounting its React root mid-commit ("synchronously unmount a root" warning).
+ */
+export function Monitor({
+  progress,
+  portal,
+  locale,
+}: {
+  progress: MotionValue<number>;
+  portal: RefObject<HTMLElement | null>;
+  locale: Locale;
+}) {
   const [active, setActive] = useState(0);
   const activeRef = useRef(0);
   const glowRef = useRef<Mesh>(null);
@@ -43,13 +57,14 @@ export function Monitor({ progress }: { progress: MotionValue<number> }) {
       {/* Live screen content. distanceFactor maps 640 css px onto SCREEN_WIDTH. */}
       <Html
         transform
+        portal={portal as RefObject<HTMLElement>}
         position={[0, 0, 0.038]}
         distanceFactor={(SCREEN_WIDTH * 400) / SCREEN_W}
         pointerEvents="none"
         zIndexRange={[10, 0]}
         wrapperClass="monitor-html"
       >
-        <MonitorScreens active={active} />
+        <MonitorScreens active={active} locale={locale} />
       </Html>
       {/* Thin amber status LED */}
       <mesh position={[0, -SCREEN_HEIGHT / 2 - 0.035, 0.037]}>

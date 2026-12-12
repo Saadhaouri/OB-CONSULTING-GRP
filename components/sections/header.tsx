@@ -4,20 +4,71 @@ import { Menu, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { buttonVariants } from "@/components/ui/button";
 import { Logo } from "@/components/ui/logo";
-import type { Dictionary } from "@/content/i18n";
+import { localeHref, localeTag, routedLocales, type Dictionary, type Locale } from "@/content/i18n";
 import { cn } from "@/lib/utils";
 
-export function Header({ dict }: { dict: Dictionary }) {
+/** Link to the same page in the other language. Full page load, keeps the section hash. */
+function LanguageSwitch({
+  dict,
+  locale,
+  page,
+  className,
+}: {
+  dict: Dictionary;
+  locale: Locale;
+  page: string;
+  className?: string;
+}) {
+  const other = routedLocales.find((l) => l !== locale) ?? "en";
+  const href = localeHref(other, page);
+  return (
+    <a
+      href={href}
+      hrefLang={localeTag[other]}
+      lang={localeTag[other]}
+      onClick={(e) => {
+        // Keep the visitor on the same section.
+        if (window.location.hash) {
+          e.preventDefault();
+          window.location.href = href + window.location.hash;
+        }
+      }}
+      aria-label={dict.language.switchTo}
+      title={dict.language.switchTo}
+      className={cn(
+        "inline-flex h-10 min-w-11 items-center justify-center rounded-full border border-line-strong px-3 font-mono text-[0.8rem] text-mist transition-colors hover:border-signal/60 hover:text-snow",
+        className,
+      )}
+    >
+      {dict.language.short}
+    </a>
+  );
+}
+
+export function Header({
+  dict,
+  locale,
+  page = "",
+  intro = true,
+}: {
+  dict: Dictionary;
+  locale: Locale;
+  /** Current page path without the locale ("/privacy"), "" for home. Section links then point back to home. */
+  page?: string;
+  /** Set false on pages without the opening intro so the logo is not hidden waiting for it. */
+  intro?: boolean;
+}) {
+  const base = page ? localeHref(locale) : "";
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   const toggleRef = useRef<HTMLButtonElement>(null);
 
   const links = [
-    { href: "#services", label: dict.nav.services },
-    { href: "#process", label: dict.nav.process },
-    { href: "#work", label: dict.nav.work },
-    { href: "#why", label: dict.nav.why },
-    { href: "#contact", label: dict.nav.contact },
+    { href: `${base}#process`, label: dict.nav.process },
+    { href: `${base}#services`, label: dict.nav.services },
+    { href: `${base}#work`, label: dict.nav.work },
+    { href: `${base}#why`, label: dict.nav.why },
+    { href: `${base}#contact`, label: dict.nav.contact },
   ];
 
   useEffect(() => {
@@ -49,8 +100,8 @@ export function Header({ dict }: { dict: Dictionary }) {
       )}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-6 px-5 sm:px-8">
-        <a href="#top" className="rounded-md" aria-label={dict.brand.name}>
-          <Logo name={dict.brand.name} />
+        <a href={page ? localeHref(locale) : "#top"} className="rounded-md" aria-label={dict.brand.name}>
+          <Logo name={dict.brand.name} introTarget={intro} />
         </a>
 
         <nav aria-label={dict.a11y.mainNav} className="hidden lg:block">
@@ -69,8 +120,9 @@ export function Header({ dict }: { dict: Dictionary }) {
         </nav>
 
         <div className="flex items-center gap-2">
+          <LanguageSwitch dict={dict} locale={locale} page={page} />
           <a
-            href="#contact"
+            href={`${base}#contact`}
             className={cn(
               buttonVariants({ size: "lg" }),
               "hidden h-10 rounded-full px-5 font-semibold hover:bg-signal-soft sm:inline-flex",
@@ -112,7 +164,7 @@ export function Header({ dict }: { dict: Dictionary }) {
           ))}
         </ul>
         <a
-          href="#contact"
+          href={`${base}#contact`}
           onClick={() => setOpen(false)}
           className={cn(buttonVariants({ size: "lg" }), "mt-6 h-12 w-full rounded-full font-semibold")}
         >

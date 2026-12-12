@@ -10,6 +10,7 @@ import {
 } from "framer-motion";
 import { ArrowDown } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useIntroDone } from "@/components/intro/intro-store";
 import { HeroPoster } from "@/components/three/hero-poster";
 import { HEADLINE_END, stageAt } from "@/components/three/stages";
 import { buttonVariants } from "@/components/ui/button";
@@ -24,7 +25,7 @@ const HeroCanvas = dynamic(() => import("@/components/three/hero-canvas"), {
   loading: () => null,
 });
 
-function StaggeredTitle({ text }: { text: string }) {
+function StaggeredTitle({ text, play }: { text: string; play: boolean }) {
   const reduced = useReducedMotion();
   const words = text.split(" ");
   return (
@@ -39,7 +40,7 @@ function StaggeredTitle({ text }: { text: string }) {
             <motion.span
               className="inline-block"
               initial={reduced ? false : { y: "105%" }}
-              animate={{ y: 0 }}
+              animate={play || reduced ? { y: 0 } : { y: "105%" }}
               transition={{ duration: 0.9, delay: 0.15 + i * 0.07, ease: [0.22, 1, 0.36, 1] }}
             >
               {word}
@@ -82,6 +83,8 @@ function Ctas({ dict }: { dict: Dictionary }) {
 }
 
 export function Hero({ dict, locale }: { dict: Dictionary; locale: Locale }) {
+  // The headline waits for the opening logo intro to hand over.
+  const introDone = useIntroDone();
   const can3D = useCan3D();
   const live = can3D === "yes";
   const sectionRef = useRef<HTMLElement>(null);
@@ -160,6 +163,7 @@ export function Hero({ dict, locale }: { dict: Dictionary; locale: Locale }) {
                 eventSource={stageRef}
                 running={inView}
                 onReady={() => setReady(true)}
+                locale={locale}
               />
               <span className="sr-only">{dict.a11y.sceneLabel}</span>
             </div>
@@ -176,10 +180,10 @@ export function Hero({ dict, locale }: { dict: Dictionary; locale: Locale }) {
             className={cn("max-w-[34rem] lg:max-w-[38rem]", captionsOn && pinned && "min-[900px]:pointer-events-none")}
             aria-hidden={captionsOn && pinned ? true : undefined}
           >
-            <StaggeredTitle text={dict.hero.title} />
+            <StaggeredTitle text={dict.hero.title} play={introDone} />
             <motion.p
               initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
+              animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
               transition={{ duration: 0.8, delay: 0.75, ease: [0.22, 1, 0.36, 1] }}
               className="mt-6 max-w-[46ch] text-[1.0625rem] leading-relaxed text-mist sm:text-lg"
             >
@@ -187,7 +191,7 @@ export function Hero({ dict, locale }: { dict: Dictionary; locale: Locale }) {
             </motion.p>
             <motion.div
               initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
+              animate={introDone ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
               transition={{ duration: 0.8, delay: 0.9, ease: [0.22, 1, 0.36, 1] }}
               className="mt-9"
             >
@@ -256,7 +260,7 @@ export function Hero({ dict, locale }: { dict: Dictionary; locale: Locale }) {
           {/* Scroll hint */}
           {pinned ? (
             <motion.a
-              href="#services"
+              href="#problem"
               style={{ opacity: headlineOpacity }}
               className="absolute bottom-8 left-1/2 hidden -translate-x-1/2 items-center gap-2 rounded-full px-3 py-2 text-sm text-mist transition-colors hover:text-snow min-[900px]:flex"
             >

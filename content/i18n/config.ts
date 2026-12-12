@@ -12,6 +12,29 @@ export type Locale = (typeof locales)[number];
 
 export const defaultLocale: Locale = "en";
 
+/**
+ * Locales that have a translated dictionary and a URL.
+ * English lives at "/", the others at "/<locale>" (see middleware.ts).
+ * Add "ar" here once content/i18n/ar.ts exists.
+ */
+export const routedLocales = ["en", "fr"] as const satisfies readonly Locale[];
+export type RoutedLocale = (typeof routedLocales)[number];
+
+export function isRoutedLocale(value: string): value is RoutedLocale {
+  return (routedLocales as readonly string[]).includes(value);
+}
+
+/** Public path of a locale's home page. */
+export const localePath = (locale: Locale) => (locale === defaultLocale ? "/" : `/${locale}`);
+
+/** Public path of a page in a locale. `page` starts with "/" ("/privacy"), or is "" for home. */
+export const localeHref = (locale: Locale, page = "") =>
+  locale === defaultLocale ? page || "/" : `/${locale}${page}`;
+
+/** BCP 47 tags for <html lang> and Open Graph. */
+export const localeTag: Record<Locale, string> = { en: "en", fr: "fr", ar: "ar" };
+export const ogLocale: Record<Locale, string> = { en: "en_US", fr: "fr_FR", ar: "ar_MA" };
+
 export const localeDir: Record<Locale, "ltr" | "rtl"> = {
   en: "ltr",
   fr: "ltr",

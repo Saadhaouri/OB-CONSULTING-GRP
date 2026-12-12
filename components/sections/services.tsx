@@ -1,29 +1,15 @@
 "use client";
 
-import {
-  ArrowRightLeft,
-  Code2,
-  GraduationCap,
-  LayoutGrid,
-  MonitorSmartphone,
-  Table2,
-  type LucideIcon,
-} from "lucide-react";
+import { useReducedMotion } from "framer-motion";
 import { Reveal } from "@/components/ui/reveal";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { TiltCard } from "@/components/ui/tilt-card";
 import { pick, type Dictionary, type Locale } from "@/content/i18n";
-import { services, type ServiceIcon } from "@/content/services";
+import { services } from "@/content/services";
+import { serviceIcons as icons } from "@/components/services/icons";
+import { ServicesTrack } from "@/components/services/services-track";
+import { useMediaQuery } from "@/hooks/use-media";
 import { cn } from "@/lib/utils";
-
-const icons: Record<ServiceIcon, LucideIcon> = {
-  code: Code2,
-  erp: LayoutGrid,
-  migration: ArrowRightLeft,
-  software: Table2,
-  website: MonitorSmartphone,
-  support: GraduationCap,
-};
 
 /*
  * Bento layout with a clear hierarchy: the two core offers are large,
@@ -38,7 +24,17 @@ const layout = [
   "lg:col-span-6", // training
 ];
 
+/**
+ * Wide screens: pinned horizontal scroll scene. Phones and reduced motion:
+ * the bento grid below.
+ */
 export function Services({ dict, locale }: { dict: Dictionary; locale: Locale }) {
+  const wide = useMediaQuery("(min-width: 1024px)", false);
+  const reduced = useReducedMotion();
+  return wide && !reduced ? <ServicesTrack dict={dict} locale={locale} /> : <ServicesGrid dict={dict} locale={locale} />;
+}
+
+function ServicesGrid({ dict, locale }: { dict: Dictionary; locale: Locale }) {
   return (
     <section id="services" aria-labelledby="services-title" className="relative scroll-mt-20 py-24 sm:py-32">
       <div className="mx-auto max-w-7xl px-5 sm:px-8">
@@ -86,7 +82,7 @@ export function Services({ dict, locale }: { dict: Dictionary; locale: Locale })
                       {pick(service.description, locale)}
                     </p>
                     <ul className={cn("flex flex-wrap gap-1.5", big ? "mt-auto pt-8" : "mt-5")} aria-label={dict.services.tagsLabel}>
-                      {service.tags.map((tag) => (
+                      {pick(service.tags, locale).map((tag) => (
                         <li
                           key={tag}
                           className="rounded-full border border-line bg-white/[0.03] px-2.5 py-1 text-[0.8rem] text-snow/80"

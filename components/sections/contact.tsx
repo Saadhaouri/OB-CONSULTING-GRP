@@ -1,38 +1,23 @@
 ﻿"use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CircleAlert, CircleCheck, Loader2, Mail } from "lucide-react";
-import { useId, useState } from "react";
+import { CalendarClock, CircleAlert, CircleCheck, Loader2, Mail, MessageCircle } from "lucide-react";
+import { useEffect, useId, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { z } from "zod";
+import { ContactFinale } from "@/components/contact/finale";
 import { Button } from "@/components/ui/button";
 import { LinkedInIcon } from "@/components/ui/icons";
+import { bookingHref, showPlaceholders, whatsappLines } from "@/lib/channels";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Reveal } from "@/components/ui/reveal";
 import { Textarea } from "@/components/ui/textarea";
-import { pick, type Dictionary, type Locale } from "@/content/i18n";
+import { localeHref, pick, type Dictionary, type Locale } from "@/content/i18n";
 import { services } from "@/content/services";
 import { site } from "@/content/site";
+import { PREFILL_EVENT, type PrefillDetail } from "@/lib/contact-prefill";
+import { HONEYPOT, makeContactSchema, type ContactResponse, type ContactValues as FormValues } from "@/lib/contact";
 import { cn } from "@/lib/utils";
-
-const serviceIds: [string, ...string[]] = ["other", ...services.map((s) => s.id)];
-
-function makeSchema(e: Dictionary["contact"]["form"]["errors"]) {
-  return z.object({
-    name: z.string().trim().min(2, { error: e.name }).max(100, { error: e.name }),
-    company: z.string().trim().max(120, { error: e.company }),
-    email: z.email({ error: e.email }),
-    service: z.enum(serviceIds, { error: e.service }),
-    message: z
-      .string()
-      .trim()
-      .min(20, { error: e.messageShort })
-      .max(2000, { error: e.messageLong }),
-  });
-}
-
-type FormValues = z.infer<ReturnType<typeof makeSchema>>;
 
 const fieldClass =
   "h-12 rounded-xl border-line-strong bg-ink-2/70 px-4 text-base text-snow placeholder:text-mist/60 focus-visible:border-signal focus-visible:ring-signal/25 aria-invalid:border-ember aria-invalid:ring-ember/20";
@@ -47,40 +32,115 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
+function PlaceholderBadge({ label }: { label: string }) {
+  return <span className="rounded-full bg-signal px-1.5 py-0.5 font-mono text-[0.65rem] leading-none text-ink">{label}</span>;
+}
+
+/** A contact row; without a link (value not set yet) it renders as a marked placeholder. Development only. */
+function ChannelLink({
+  href,
+  label,
+  value,
+  placeholder,
+  newTab,
+  icon,
+}: {
+  href: string | null;
+  label: string;
+  value: string;
+  placeholder: string;
+  newTab: string;
+  icon: React.ReactNode;
+}) {
+  const inner = (
+    <>
+      <span className="flex size-11 items-center justify-center rounded-xl border border-line-strong text-signal transition-colors group-hover:border-signal/60">
+        {icon}
+      </span>
+      <span>
+        <span className="block text-sm text-mist">{label}</span>
+        <span className="flex items-center gap-2 underline-offset-4 group-hover:underline">
+          {value}
+          {href ? <span className="sr-only"> {newTab}</span> : <PlaceholderBadge label={placeholder} />}
+        </span>
+      </span>
+    </>
+  );
+  return href ? (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="group inline-flex items-center gap-4 rounded-xl py-1 pr-2 text-snow">
+      {inner}
+    </a>
+  ) : (
+    <span className="inline-flex items-center gap-4 rounded-xl py-1 pr-2 text-snow">{inner}</span>
+  );
+}
+
 export function Contact({ dict, locale }: { dict: Dictionary; locale: Locale }) {
   const f = dict.contact.form;
   const uid = useId();
-  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "success" | "error" | "rate_limited">("idle");
+  // When the form appeared: posts faster than a person can type are dropped as bots.
+  const startedAt = useRef(0);
+  const trapRef = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    startedAt.current = Date.now();
+  }, []);
 
   const {
     register,
     handleSubmit,
+    reset,
+    getValues,
+    setValue,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
-    resolver: zodResolver(makeSchema(f.errors)),
+    resolver: zodResolver(makeContactSchema(f.errors)),
     defaultValues: { name: "", company: "", email: "", service: "", message: "" },
     mode: "onBlur",
     reValidateMode: "onChange",
   });
 
+  // The cost simulator can hand over its numbers. Never overwrite what the visitor typed.
+  const lastPrefill = useRef("");
+  const lastService = useRef("");
+  useEffect(() => {
+    const onPrefill = (e: Event) => {
+      const { message, service } = (e as CustomEvent<PrefillDetail>).detail;
+      const current = getValues("message");
+      if (!current || current === lastPrefill.current) {
+        setValue("message", message, { shouldDirty: true });
+        lastPrefill.current = message;
+      }
+      const currentService = getValues("service");
+      if (service && (!currentService || currentService === lastService.current)) {
+        setValue("service", service, { shouldDirty: true });
+        lastService.current = service;
+      }
+    };
+    window.addEventListener(PREFILL_EVENT, onPrefill);
+    return () => window.removeEventListener(PREFILL_EVENT, onPrefill);
+  }, [getValues, setValue]);
+
   const onSubmit = async (values: FormValues) => {
     setStatus("idle");
     try {
-      /*
-       * TODO(backend): replace this mailto hand-off with a real request, e.g.
-       *   await fetch("/api/contact", { method: "POST", body: JSON.stringify(values) })
-       * and create app/api/contact/route.ts that sends the message with Resend
-       * (https://resend.com/docs/send-with-nextjs). Validate again on the server
-       * with the same zod schema and add basic rate limiting / a honeypot field.
-       */
-      const serviceLabel =
-        values.service === "other"
-          ? f.serviceOther
-          : pick(services.find((s) => s.id === values.service)!.title, locale);
-      const subject = `${serviceLabel}: ${values.name}${values.company ? ` (${values.company})` : ""}`;
-      const body = `${values.message}\n\n${values.name}\n${values.company}\n${values.email}`;
-      window.location.href = `mailto:${site.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-      setStatus("success");
+      const res = await fetch("/api/contact", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          ...values,
+          locale,
+          startedAt: startedAt.current,
+          [HONEYPOT]: trapRef.current?.value ?? "",
+        }),
+      });
+      const data = (await res.json().catch(() => null)) as ContactResponse | null;
+      if (data?.ok) {
+        setStatus("success");
+        reset();
+      } else {
+        setStatus(data?.error === "rate_limited" ? "rate_limited" : "error");
+      }
     } catch {
       setStatus("error");
     }
@@ -95,18 +155,11 @@ export function Contact({ dict, locale }: { dict: Dictionary; locale: Locale }) 
   };
 
   return (
-    <section id="contact" aria-labelledby="contact-title" className="relative scroll-mt-20 py-24 sm:py-32">
+    <section id="contact" aria-labelledby="contact-title" className="relative pb-24 sm:pb-32">
+      <ContactFinale dict={dict} />
       <div className="mx-auto grid max-w-7xl gap-12 px-5 sm:px-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-20">
         <Reveal>
-          <h2
-            id="contact-title"
-            className="text-[clamp(1.9rem,1.2rem+2.6vw,3.2rem)] leading-[1.06] font-medium tracking-[-0.03em] text-snow"
-          >
-            {dict.contact.title}
-          </h2>
-          <p className="mt-5 max-w-[46ch] text-[1.0625rem] leading-relaxed text-mist">{dict.contact.intro}</p>
-
-          <ul className="mt-10 space-y-3">
+          <ul className="space-y-3 lg:pt-4">
             <li>
               <a
                 href={`mailto:${site.email}`}
@@ -135,19 +188,74 @@ export function Contact({ dict, locale }: { dict: Dictionary; locale: Locale }) 
                   <span className="block text-sm text-mist">{dict.contact.linkedinLabel}</span>
                   <span className="block underline-offset-4 group-hover:underline">
                     {dict.brand.name}
-                    <span className="sr-only"> (opens in a new tab)</span>
+                    <span className="sr-only"> {dict.a11y.newTab}</span>
                   </span>
                 </span>
               </a>
             </li>
+            {whatsappLines(dict.contact.whatsappText).map((l) => (
+              <li key={l.country}>
+                <ChannelLink
+                  href={l.href}
+                  label={`${dict.contact.whatsappLabel} · ${dict.contact.countries[l.country]}`}
+                  value={l.number}
+                  placeholder={dict.contact.placeholder}
+                  newTab={dict.a11y.newTab}
+                  icon={<MessageCircle className="size-5" strokeWidth={1.6} aria-hidden="true" />}
+                />
+              </li>
+            ))}
+            {!whatsappLines().length && showPlaceholders ? (
+              <li>
+                <ChannelLink
+                  href={null}
+                  label={dict.contact.whatsappLabel}
+                  value={dict.contact.whatsappAction}
+                  placeholder={dict.contact.placeholder}
+                  newTab={dict.a11y.newTab}
+                  icon={<MessageCircle className="size-5" strokeWidth={1.6} aria-hidden="true" />}
+                />
+              </li>
+            ) : null}
           </ul>
+
+          {bookingHref() || showPlaceholders ? (
+            <div className="mt-10 rounded-2xl border border-line-strong bg-white/[0.02] p-5">
+              <div className="flex items-start gap-4">
+                <span className="flex size-11 shrink-0 items-center justify-center rounded-xl border border-signal/40 text-signal">
+                  <CalendarClock className="size-5" strokeWidth={1.6} aria-hidden="true" />
+                </span>
+                <div>
+                  <h3 className="font-sans text-base font-semibold text-snow">{dict.contact.bookingTitle}</h3>
+                  <p className="mt-1 text-[0.95rem] leading-relaxed text-mist">{dict.contact.bookingText}</p>
+                  {bookingHref() ? (
+                    <a
+                      href={bookingHref()!}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="mt-4 inline-flex h-11 items-center gap-2 rounded-full border border-signal/60 px-5 text-[0.95rem] font-semibold text-signal transition-colors hover:bg-signal hover:text-ink"
+                    >
+                      {dict.contact.bookingAction}
+                      <span className="sr-only"> {dict.a11y.newTab}</span>
+                    </a>
+                  ) : (
+                    <span className="mt-4 inline-flex h-11 items-center gap-2 rounded-full border border-dashed border-signal/60 px-5 text-[0.95rem] text-signal">
+                      {dict.contact.bookingAction}
+                      <PlaceholderBadge label={dict.contact.placeholder} />
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ) : null}
         </Reveal>
 
         <Reveal delay={0.08}>
           <form
+            id="contact-form"
             noValidate
             onSubmit={handleSubmit(onSubmit)}
-            className="glass grid gap-5 rounded-3xl p-5 sm:grid-cols-2 sm:p-8"
+            className="glass relative grid scroll-mt-28 gap-5 rounded-3xl p-5 sm:grid-cols-2 sm:p-8"
             aria-describedby={status !== "idle" ? `${uid}-status` : undefined}
           >
             <div>
@@ -251,6 +359,12 @@ export function Contact({ dict, locale }: { dict: Dictionary; locale: Locale }) 
               <FieldError id={`${ids.message}-err`} message={errors.message?.message} />
             </div>
 
+            {/* Honeypot: hidden from people and screen readers, bots fill it in. */}
+            <div aria-hidden="true" className="absolute -left-[10000px] h-px w-px overflow-hidden">
+              <label htmlFor={`${uid}-${HONEYPOT}`}>{f.honeypot}</label>
+              <input ref={trapRef} id={`${uid}-${HONEYPOT}`} name={HONEYPOT} type="text" tabIndex={-1} autoComplete="off" defaultValue="" />
+            </div>
+
             <div className="flex flex-col gap-4 sm:col-span-2 sm:flex-row sm:items-center sm:justify-between">
               <Button
                 type="submit"
@@ -266,6 +380,12 @@ export function Contact({ dict, locale }: { dict: Dictionary; locale: Locale }) 
                   f.submit
                 )}
               </Button>
+              <p className="text-sm text-mist">
+                {f.consent}{" "}
+                <a href={localeHref(locale, "/privacy")} className="text-snow underline underline-offset-4 hover:text-signal">
+                  {f.consentLink}
+                </a>
+              </p>
             </div>
 
             <div id={`${uid}-status`} role="status" aria-live="polite" className="sm:col-span-2 empty:hidden">
@@ -274,10 +394,10 @@ export function Contact({ dict, locale }: { dict: Dictionary; locale: Locale }) 
                   <CircleCheck className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
                   {f.success}
                 </p>
-              ) : status === "error" ? (
+              ) : status === "error" || status === "rate_limited" ? (
                 <p className="flex items-start gap-2 rounded-xl border border-ember/40 bg-ember/10 px-4 py-3 text-[0.95rem] text-ember">
                   <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" />
-                  {f.error}
+                  {status === "rate_limited" ? f.rateLimited : f.error}
                 </p>
               ) : null}
             </div>

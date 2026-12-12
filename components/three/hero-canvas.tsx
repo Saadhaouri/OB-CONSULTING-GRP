@@ -14,6 +14,7 @@ import { Agent } from "./agent";
 import { CameraRig } from "./camera-rig";
 import { Desk, FLOOR_Y } from "./desk";
 import { Monitor } from "./monitor";
+import type { Locale } from "@/content/i18n";
 import { ZelligeFloor } from "./zellige-floor";
 
 /**
@@ -26,11 +27,13 @@ export default function HeroCanvas({
   eventSource,
   running,
   onReady,
+  locale,
 }: {
   progress: MotionValue<number>;
   eventSource: RefObject<HTMLElement | null>;
   running: boolean;
   onReady: () => void;
+  locale: Locale;
 }) {
   const [maxDpr, setMaxDpr] = useState(2);
 
@@ -62,7 +65,7 @@ export default function HeroCanvas({
       <Suspense fallback={null}>
         <CameraRig progress={progress} />
         <Desk />
-        <Monitor progress={progress} />
+        <Monitor progress={progress} portal={eventSource} locale={locale} />
         <Agent progress={progress} />
         <ZelligeFloor />
         <ContactShadows

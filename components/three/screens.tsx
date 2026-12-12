@@ -4,7 +4,42 @@
  * DOM captions next to the scene, so these are aria-hidden.
  * Figures on these mock screens are illustrative UI, not company stats.
  */
-import type { CSSProperties } from "react";
+import type { ComponentType, CSSProperties } from "react";
+import { pick, type Locale, type Localized } from "@/content/i18n";
+
+/** Words on the mock screens. Code, API paths and account numbers stay as they are. */
+const TEXT: Localized<{
+  erpTitle: string;
+  erpMenu: string[];
+  erpKpis: string[];
+  erpStates: string[];
+  reconciled: string;
+  match: string;
+  apiTitle: string;
+  live: string;
+}> = {
+  en: {
+    erpTitle: "Odoo 17 / Sales",
+    erpMenu: ["Sales", "Inventory", "Invoicing", "Purchase", "Reports"],
+    erpKpis: ["Quotations", "Orders", "To invoice"],
+    erpStates: ["Paid", "Posted", "Draft"],
+    reconciled: "Trial balance reconciled",
+    match: "match",
+    apiTitle: "api console",
+    live: "live",
+  },
+  fr: {
+    erpTitle: "Odoo 17 / Ventes",
+    erpMenu: ["Ventes", "Inventaire", "Facturation", "Achats", "Rapports"],
+    erpKpis: ["Devis", "Commandes", "À facturer"],
+    erpStates: ["Payée", "Comptabilisée", "Brouillon"],
+    reconciled: "Balance générale rapprochée",
+    match: "équilibrée",
+    apiTitle: "console api",
+    live: "en ligne",
+  },
+};
+type ScreenText = (typeof TEXT)["en"];
 
 export const SCREEN_W = 640;
 export const SCREEN_H = 384;
@@ -94,12 +129,12 @@ function WebAppScreen() {
 /* 2. ERP dashboard */
 const bars = [38, 52, 44, 61, 58, 72, 66, 81, 77, 88, 84, 95];
 
-function ErpScreen() {
+function ErpScreen({ t }: { t: ScreenText }) {
   return (
-    <Chrome title="Odoo 17 / Sales">
+    <Chrome title={t.erpTitle}>
       <div className="grid h-full grid-cols-[120px_1fr]">
         <div className="space-y-2 border-r border-white/5 p-3">
-          {["Sales", "Inventory", "Invoicing", "Purchase", "Reports"].map((m, i) => (
+          {t.erpMenu.map((m, i) => (
             <div
               key={m}
               className={`rounded px-2 py-1.5 text-[11.5px] ${i === 0 ? "bg-[#ffb224]/15 text-[#ffd27a]" : "text-[#98a5bd]"}`}
@@ -110,7 +145,7 @@ function ErpScreen() {
         </div>
         <div className="flex flex-col gap-3 p-4">
           <div className="grid grid-cols-3 gap-2.5">
-            {["Quotations", "Orders", "To invoice"].map((k, i) => (
+            {t.erpKpis.map((k, i) => (
               <div key={k} className="rounded-md border border-white/5 bg-white/[0.03] p-2.5">
                 <div className="text-[10.5px] text-[#98a5bd]">{k}</div>
                 <div
@@ -135,7 +170,7 @@ function ErpScreen() {
             ))}
           </div>
           <div className="space-y-1.5">
-            {["Paid", "Posted", "Draft"].map((s, i) => (
+            {t.erpStates.map((s, i) => (
               <div key={s} className="flex items-center gap-3 text-[11px]">
                 <div className="h-2 w-24 rounded bg-white/40" />
                 <div className="h-2 flex-1 rounded bg-white/10" />
@@ -162,7 +197,7 @@ const accounts = [
   ["707000", "Ventes"],
 ];
 
-function MigrationScreen() {
+function MigrationScreen({ t }: { t: ScreenText }) {
   return (
     <Chrome title="migrate_cegid_to_odoo.py">
       <div className="relative grid h-full grid-cols-2 gap-10 p-4 text-[11.5px]" style={mono}>
@@ -204,8 +239,8 @@ function MigrationScreen() {
           />
         ))}
         <div className="absolute inset-x-4 bottom-4 flex items-center justify-between rounded border border-[#2fc4b2]/30 bg-[#2fc4b2]/10 px-3 py-2 text-[#7fe6d8]">
-          <span>Trial balance reconciled</span>
-          <span style={{ animation: "pulse-dot 1.4s ease-in-out infinite" }}>● match</span>
+          <span>{t.reconciled}</span>
+          <span style={{ animation: "pulse-dot 1.4s ease-in-out infinite" }}>● {t.match}</span>
         </div>
       </div>
     </Chrome>
@@ -213,7 +248,7 @@ function MigrationScreen() {
 }
 
 /* 4. API console */
-function ApiScreen() {
+function ApiScreen({ t }: { t: ScreenText }) {
   const lines: [string, string, number][] = [
     ["#98a5bd", "$ curl -X POST https://api.client.app/v1/invoices", 0],
     ["#98a5bd", '  -d \'{ "order": "SO-0412", "post": true }\'', 0],
@@ -225,7 +260,7 @@ function ApiScreen() {
     ["#eaf0f8", "}", 0],
   ];
   return (
-    <Chrome title="api console">
+    <Chrome title={t.apiTitle}>
       <div className="flex h-full flex-col p-4 text-[12.5px] leading-[1.8]" style={mono}>
         {lines.map(([color, text, indent], i) => (
           <div
@@ -247,7 +282,7 @@ function ApiScreen() {
           ))}
           <span className="ml-auto flex items-center gap-1.5 text-[#7fe6d8]">
             <span className="size-1.5 rounded-full bg-[#2fc4b2]" style={{ animation: "pulse-dot 1.2s infinite" }} />
-            live
+            {t.live}
           </span>
         </div>
       </div>
@@ -255,9 +290,10 @@ function ApiScreen() {
   );
 }
 
-const SCREENS = [WebAppScreen, ErpScreen, MigrationScreen, ApiScreen];
+const SCREENS: ComponentType<{ t: ScreenText }>[] = [WebAppScreen, ErpScreen, MigrationScreen, ApiScreen];
 
-export function MonitorScreens({ active }: { active: number }) {
+export function MonitorScreens({ active, locale }: { active: number; locale: Locale }) {
+  const t = pick(TEXT, locale);
   return (
     <div
       aria-hidden="true"
@@ -271,7 +307,7 @@ export function MonitorScreens({ active }: { active: number }) {
           style={{ opacity: i === active ? 1 : 0 }}
         >
           {/* Remount the active screen so its intro animation replays. */}
-          {i === active ? <Screen key={`on-${active}`} /> : <Screen key="off" />}
+          {i === active ? <Screen key={`on-${active}`} t={t} /> : <Screen key="off" t={t} />}
         </div>
       ))}
     </div>

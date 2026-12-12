@@ -1,17 +1,19 @@
-import { ArrowUp, Mail } from "lucide-react";
+import { ArrowUp, Mail, MessageCircle } from "lucide-react";
+import { whatsappLines } from "@/lib/channels";
 import { LinkedInIcon } from "@/components/ui/icons";
 import { Logo } from "@/components/ui/logo";
-import type { Dictionary } from "@/content/i18n";
+import { localeHref, type Dictionary, type Locale } from "@/content/i18n";
 import { site } from "@/content/site";
 
-export function Footer({ dict }: { dict: Dictionary }) {
+export function Footer({ dict, locale, page = "" }: { dict: Dictionary; locale: Locale; page?: string }) {
   const year = new Date().getFullYear();
+  const base = page ? localeHref(locale) : "";
   const links = [
-    { href: "#services", label: dict.nav.services },
-    { href: "#process", label: dict.nav.process },
-    { href: "#work", label: dict.nav.work },
-    { href: "#why", label: dict.nav.why },
-    { href: "#contact", label: dict.nav.contact },
+    { href: `${base}#process`, label: dict.nav.process },
+    { href: `${base}#services`, label: dict.nav.services },
+    { href: `${base}#work`, label: dict.nav.work },
+    { href: `${base}#why`, label: dict.nav.why },
+    { href: `${base}#contact`, label: dict.nav.contact },
   ];
 
   return (
@@ -39,18 +41,35 @@ export function Footer({ dict }: { dict: Dictionary }) {
 
         <div>
           <h2 className="font-sans text-sm font-semibold text-snow">{dict.footer.social}</h2>
-          <ul className="mt-4 flex gap-2">
+          <ul className="mt-4 flex flex-wrap gap-2">
             <li>
               <a
                 href={site.linkedin}
                 target="_blank"
                 rel="noopener noreferrer"
-                aria-label={`${dict.contact.linkedinLabel} (opens in a new tab)`}
+                aria-label={`${dict.contact.linkedinLabel} ${dict.a11y.newTab}`}
                 className="flex size-11 items-center justify-center rounded-xl border border-line-strong text-snow transition-colors hover:border-signal/60 hover:text-signal"
               >
                 <LinkedInIcon className="size-[18px]" />
               </a>
             </li>
+            {whatsappLines(dict.contact.whatsappText).map((l) => (
+              <li key={l.country}>
+                <a
+                  href={l.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${dict.contact.whatsappLabel} ${dict.contact.countries[l.country]}: ${l.number} ${dict.a11y.newTab}`}
+                  title={`${dict.contact.whatsappLabel} · ${dict.contact.countries[l.country]}`}
+                  className="flex h-11 items-center gap-1.5 rounded-xl border border-line-strong px-3 text-snow transition-colors hover:border-signal/60 hover:text-signal"
+                >
+                  <MessageCircle className="size-[18px]" strokeWidth={1.6} aria-hidden="true" />
+                  <span className="font-mono text-[0.75rem] uppercase" aria-hidden="true">
+                    {l.country}
+                  </span>
+                </a>
+              </li>
+            ))}
             <li>
               <a
                 href={`mailto:${site.email}`}
@@ -68,6 +87,28 @@ export function Footer({ dict }: { dict: Dictionary }) {
           <p>
             © {year} {dict.brand.name}. {dict.footer.rights}
           </p>
+          <nav aria-label={dict.footer.legalLinks}>
+            <ul className="flex flex-wrap gap-x-6 gap-y-1">
+              <li>
+                <a
+                  href={localeHref(locale, "/legal")}
+                  aria-current={page === "/legal" ? "page" : undefined}
+                  className="inline-block py-1 transition-colors hover:text-snow aria-[current=page]:text-snow"
+                >
+                  {dict.legal.noticeTitle}
+                </a>
+              </li>
+              <li>
+                <a
+                  href={localeHref(locale, "/privacy")}
+                  aria-current={page === "/privacy" ? "page" : undefined}
+                  className="inline-block py-1 transition-colors hover:text-snow aria-[current=page]:text-snow"
+                >
+                  {dict.legal.privacyTitle}
+                </a>
+              </li>
+            </ul>
+          </nav>
           <a href="#top" className="inline-flex items-center gap-2 py-1 transition-colors hover:text-snow">
             <ArrowUp className="size-4" aria-hidden="true" />
             {dict.footer.backToTop}
